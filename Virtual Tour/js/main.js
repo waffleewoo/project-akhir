@@ -1,10 +1,11 @@
+import Stats from "three/examples/jsm/libs/stats.module.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
+import { MeshBVH, computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
 import { MAP_NODES } from "./data/temple.js";
 import { POIS_BY_TEMPLE, POIS } from "./data/pois.js";
 
@@ -16,9 +17,6 @@ THREE.BufferGeometry.prototype.computeBoundsTree = computeBoundsTree;
 THREE.BufferGeometry.prototype.disposeBoundsTree = disposeBoundsTree;
 THREE.Mesh.prototype.raycast = acceleratedRaycast;
 
-/* ============================================================
- * DOM
- * ============================================================ */
 const $ = (id) => document.getElementById(id);
 const canvas = $("c");
 const stageTxt = $("stageTxt");
@@ -48,9 +46,6 @@ const mapBackBtn = $("mapBackBtn");
 const mmCanvas = $("mm");
 const mmCtx = mmCanvas.getContext("2d");
 
-/* ============================================================
- * Bahasa (i18n) & petunjuk tombol
- * ============================================================ */
 let currentLang = "id";
 let hintMode = "fly";
 
@@ -70,8 +65,8 @@ const I18N = {
     waypointInterior: "Ruang dalam",
     topbarTitle: "Candi Prambanan",
     topbarLocation: "Sleman, D.I Yogyakarta",
-    btnSV: "Street View",
-    btnOrbit: "Jelajah",
+    btnSV: "Jelajah",
+    btnOrbit: "Udara",
     navBack: "Kembali",
     navMap: "Peta",
     panelKicker: "PANDUAN EKSPLORASI",
@@ -88,7 +83,6 @@ const I18N = {
     hintRun: "Berlari",
     hintKeyFloor: "Klik Lantai",
     hintClickFloor: "Jalan ke titik",
-    hintJump: "Lompat",
     hintExit: "Keluar mode",
     hintFly: "Terbang",
     hintUpDown: "Naik / turun",
@@ -109,8 +103,8 @@ const I18N = {
     waypointInterior: "Interior corridor",
     topbarTitle: "Prambanan Temple",
     topbarLocation: "Sleman, D.I Yogyakarta",
-    btnSV: "Street View",
-    btnOrbit: "Explore",
+    btnSV: "Explore",
+    btnOrbit: "Fly",
     navBack: "Back",
     navMap: "Map",
     panelKicker: "EXPLORATION GUIDE",
@@ -127,7 +121,6 @@ const I18N = {
     hintRun: "Run",
     hintKeyFloor: "Click Floor",
     hintClickFloor: "Walk to spot",
-    hintJump: "Jump",
     hintExit: "Exit mode",
     hintFly: "Fly",
     hintUpDown: "Up / down",
@@ -141,7 +134,6 @@ const HINT_SETS = {
     ["Mouse", "hintLook"],
     ["hintKeyFloor", "hintClickFloor"],
     ["Shift", "hintRun"],
-    ["Space", "hintJump"],
     ["ESC", "hintExit"],
   ],
   fly: [
@@ -179,9 +171,6 @@ function applyLanguage(lang) {
   renderHints();
 }
 
-/* ============================================================
- * Renderer, scene, lampu, lingkungan
- * ============================================================ */
 const PR_ORBIT_MAX = 2;
 const PR_SV_MAX = 1.0;
 const setPixelRatioMax = (max) => renderer.setPixelRatio(Math.min(devicePixelRatio, max));
@@ -237,7 +226,6 @@ plaza.rotation.x = -Math.PI / 2;
 plaza.position.y = 0.005;
 scene.add(plaza);
 
-/* ---------- Pohon prosedural ---------- */
 const TREE_COUNT = 60;
 const TREE_INNER_RADIUS = 8;
 const TREE_OUTER_RADIUS = 32;
@@ -391,11 +379,9 @@ function generateEnvironmentTrees() {
 }
 generateEnvironmentTrees();
 
-/* ============================================================
- * Kamera & status global
- * ============================================================ */
+
 const orbitCam = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 1000);
-orbitCam.position.set(8, 5, 12); // posisi awal (menentukan chunk yang di-preload saat loading)
+orbitCam.position.set(8, 5, 12);
 
 const fpsCam = new THREE.PerspectiveCamera(75, innerWidth / innerHeight, 0.01, 100);
 scene.add(fpsCam);
@@ -413,7 +399,6 @@ const HOME_POS = new THREE.Vector3(
   12 * Math.sin(1.0) * Math.cos(-0.8),
 );
 
-/* ---------- Mode jelajah (free-fly) ---------- */
 let freeFlyMode = false;
 const freeFly = { yaw: 0, pitch: 0, dragging: false, lastX: 0, lastY: 0 };
 
@@ -431,9 +416,6 @@ function startFly(pos, target) {
   renderHints("fly");
 }
 
-/* ============================================================
- * Konfigurasi candi, perjalanan, pemain
- * ============================================================ */
 const SPAWN_POS = new THREE.Vector3(2.6, 0.13, -0.02);
 const SPAWN_YAW = 1.57;
 let spawn = { id: "siwa", pos: SPAWN_POS.clone(), yaw: SPAWN_YAW };
@@ -468,9 +450,10 @@ const JOURNEY = {
 
 const goOverview = () => startFly(JOURNEY.overview.position, ORBIT_TARGET);
 
-const extraModels = [];     // root chunk candi selain Siwa (disembunyikan di mode peta)
-const modelById = {};       // model collision candi selain Siwa
-const extraColliders = [];  // mesh collision candi selain Siwa
+const extraModels = [];
+const modelById = {};
+const extraColliders = [];
+const collisionGeoById = {};
 
 const gsap = window.gsap;
 
@@ -481,14 +464,12 @@ const P = {
   yaw: SPAWN_YAW,
   pitch: 0,
   onGround: false,
-  jumpRequested: false,
   eyeH: NAV_EYE_HEIGHT,
   radius: 0.02,
   maxStepH: 0.04,
   walkSpd: 2.0 * 0.1,
   runSpd: 3.0 * 0.1,
   gravity: 1.8,
-  jumpVel: 0.5,
   bobPhase: 0,
   bobY: 0,
   footRef: 0,
@@ -515,9 +496,6 @@ function computeSpawn(id) {
   };
 }
 
-/* ============================================================
- * Collision (BVH) & raycast
- * ============================================================ */
 let templeModel = null;
 let bvhMesh = null;
 let rawGeoRef = null;
@@ -628,9 +606,6 @@ function resolveStreetViewSpawn(preferred) {
   return walkablePointNear(preferred.x, preferred.z, preferred.y, 1.6) || preferred.clone();
 }
 
-/* ============================================================
- * Navigasi lantai (panah, klik lantai, pathfinding)
- * ============================================================ */
 const MODEL_UNITS_PER_METER = 4.7 / 47;
 const NAV_WALL_CLEARANCE = 0.12 * MODEL_UNITS_PER_METER;
 const NAV_HEADROOM_CLEARANCE = NAV_EYE_HEIGHT * 0.55;
@@ -656,6 +631,13 @@ let walkTransitionActive = false;
 let arrowHovered = false;
 let floorNavReady = false;
 let floorArrowMissStreak = 0;
+
+let walkTimeline = null;
+function stopWalk() {
+  walkTimeline?.kill();
+  walkTimeline = null;
+  walkTransitionActive = false;
+}
 
 const floorArrowRay = new THREE.Raycaster();
 const floorArrowPointer = new THREE.Vector2();
@@ -819,10 +801,12 @@ function getCollisionSafePoint(destination) {
   navigationWallRay.set(navigationWallOrigin, navigationWallDirection);
   navigationWallRay.near = 0.06;
   navigationWallRay.far = distance;
-  const wallHit = hitAll(navigationWallRay).find((h) => !isInsideTempleDoorway(h.point));
+  const wallHit = hitAll(navigationWallRay).find(
+    (h) => !isInsideTempleDoorway(h.point) && (!h.face || Math.abs(h.face.normal.y) < 0.6),
+  );
   if (!wallHit) return destination.clone();
   const safeDistance = wallHit.distance - NAV_WALL_CLEARANCE;
-  if (safeDistance < 0.12) return null;
+  if (safeDistance < 0.05) return null;
   return new THREE.Vector3(
     P.pos.x + navigationWallDirection.x * Math.min(distance, safeDistance),
     destination.y,
@@ -906,7 +890,6 @@ function navigationSegmentClear(from, to) {
   return true;
 }
 
-// BFS pada grid untuk mencari jalur jalan kaki ke titik tujuan
 function findWalkablePath(destination) {
   const target = walkablePointNear(destination.x, destination.z, P.pos.y);
   if (!target) return null;
@@ -1004,7 +987,7 @@ function moveToFloorPoint(point, { usePath = false, onComplete = null } = {}) {
   if (!safeGroundPoint) return;
   if (templeSegmentBlocked(P.pos, safeDestination)) return;
   safeDestination.y = safeGroundPoint.y + NAV_EYE_HEIGHT;
-  if (Math.hypot(destination.x - P.pos.x, destination.z - P.pos.z) < 0.12) return;
+  if (Math.hypot(safeDestination.x - P.pos.x, safeDestination.z - P.pos.z) < 0.05) return;
 
   walkTransitionActive = true;
   floorArrow.visible = false;
@@ -1020,6 +1003,8 @@ function moveToFloorPoint(point, { usePath = false, onComplete = null } = {}) {
       onComplete?.();
     },
   });
+
+  walkTimeline = tl;
 
   let segmentStart = P.pos.clone();
   travelPath.forEach((segmentEnd) => {
@@ -1090,6 +1075,7 @@ function updateFloorArrowPointer(clientX, clientY) {
 }
 
 function triggerFloorNavigation(clientX, clientY) {
+  if (walkTransitionActive) stopWalk();
   updateFloorArrowPointer(clientX, clientY);
   if (arrowHovered && floorNavReady) {
     moveToFloorPoint(floorNavPoint);
@@ -1099,9 +1085,6 @@ function triggerFloorNavigation(clientX, clientY) {
   if (clickedFloor) moveToFloorPoint(clickedFloor);
 }
 
-/* ============================================================
- * POI & hotspot gerbang candi
- * ============================================================ */
 let poiOpen = false;
 let activePOIRef = null;
 const poiDots = new Map();
@@ -1264,7 +1247,6 @@ function updateJourneyWaypoints() {
   }
 }
 
-/* ---------- Kartu info POI ---------- */
 function refreshPOIText(p) {
   poiDirEl.textContent = p.dir?.[currentLang] ?? "";
   poiDirEl.style.display = p.dir ? "" : "none";
@@ -1336,9 +1318,6 @@ document.querySelectorAll(".langBtn").forEach((btn) => {
   btn.addEventListener("click", () => applyLanguage(btn.dataset.lang));
 });
 
-/* ============================================================
- * Mode peta
- * ============================================================ */
 const MAP_CAM = {
   pos: new THREE.Vector3(8.5, 5, 0),
   target: new THREE.Vector3(0, ORBIT_TARGET_Y, 0),
@@ -1427,7 +1406,7 @@ let mapPickT = 0;
 window.addEventListener("mousemove", (e) => {
   if (!mapMode || transitionActive || !mapGroup.visible) return;
   const now = performance.now();
-  if (now - mapPickT < 50) return; // batasi 20x/detik
+  if (now - mapPickT < 50) return;
   mapPickT = now;
   mapPointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
   mapRay.setFromCamera(mapPointer, orbitCam);
@@ -1511,9 +1490,6 @@ mapBackBtn.addEventListener("click", () => {
   journeyLayer.classList.remove("hidden");
 });
 
-/* ============================================================
- * Input
- * ============================================================ */
 const K = {};
 document.addEventListener("keydown", (e) => {
   K[e.code] = true;
@@ -1522,25 +1498,15 @@ document.addEventListener("keydown", (e) => {
       if (poiOpen) closePOI();
       else if (isSV) exitSV();
       break;
-    case "Space":
-      if (isSV) {
-        P.jumpRequested = true;
-        e.preventDefault();
-      }
-      break;
-    case "Home": // reset tampilan mode jelajah
+    case "Home":
       if (isSV) break;
       startFly(HOME_POS, ORBIT_TARGET);
       showCalibToast("View direset ke posisi awal");
-      break;
-    case "KeyK": // alat bantu: tampilkan koordinat titik yang dibidik
-      pickSurfacePoint();
       break;
   }
 });
 document.addEventListener("keyup", (e) => (K[e.code] = false));
 
-/* ---------- Mode jelajah: seret mouse untuk melihat ---------- */
 canvas.addEventListener("mousedown", (e) => {
   if (!freeFlyMode) return;
   freeFly.dragging = true;
@@ -1558,12 +1524,11 @@ window.addEventListener("mousemove", (e) => {
   freeFly.pitch = Math.max(-1.5, Math.min(1.5, freeFly.pitch - dy * 0.0025));
 });
 
-/* ---------- Street View: seret untuk melihat, klik untuk berjalan ---------- */
 const SV_DRAG_CLICK_THRESHOLD = 5;
 let svDragging = false, svLastX = 0, svLastY = 0, svDownX = 0, svDownY = 0, svMoved = false;
 
 canvas.addEventListener("mousedown", (e) => {
-  if (!isSV || walkTransitionActive || poiOpen) return;
+  if (!isSV || poiOpen) return;
   svDragging = true;
   svMoved = false;
   svLastX = svDownX = e.clientX;
@@ -1591,11 +1556,11 @@ window.addEventListener("mousemove", (e) => {
 window.addEventListener("mouseup", (e) => {
   if (!svDragging) return;
   svDragging = false;
-  if (!isSV || walkTransitionActive || poiOpen) return;
-  if (!svMoved) triggerFloorNavigation(e.clientX, e.clientY);
+  if (!isSV || poiOpen) return;
+  const dragged = svMoved || Math.hypot(e.clientX - svDownX, e.clientY - svDownY) > SV_DRAG_CLICK_THRESHOLD;
+  if (!dragged) triggerFloorNavigation(e.clientX, e.clientY);
 });
 
-/* ---------- Alat bantu koordinat (tombol K) ---------- */
 const poiPickRay = new THREE.Raycaster();
 let _toastTimer = null;
 
@@ -1639,9 +1604,6 @@ function pickSurfacePoint() {
   }
 }
 
-/* ============================================================
- * Alur perjalanan (masuk / keluar Street View)
- * ============================================================ */
 function beginJourney(id = "siwa") {
   if (transitionActive) return;
   freeFlyMode = false;
@@ -1688,7 +1650,6 @@ function beginJourney(id = "siwa") {
       duration: 1.1, onUpdate: look,
     }, "<");
   } else {
-    // terbang ke titik di belakang & di atas spawn, sambil memandang candi
     const approach = resolvedSpawn.clone().addScaledVector(fwd, -1.0);
     approach.y += 0.8;
     const templeLook = resolvedSpawn.clone().addScaledVector(fwd, 1.5);
@@ -1770,7 +1731,7 @@ function openMapFromTour() {
 }
 
 btnSV.addEventListener("click", () => { if (!isSV) beginJourney(); });
-btnOrbit.addEventListener("click", exitSV);
+btnOrbit.addEventListener("click", () => { if (isSV) exitSV(); });
 $("enterBtn").addEventListener("click", () => beginJourney());
 $("btnBack").addEventListener("click", backToEntry);
 $("btnMap").addEventListener("click", openMapFromTour);
@@ -1778,9 +1739,6 @@ document.querySelectorAll(".journeyWaypoint").forEach((button) => {
   button.addEventListener("click", () => beginJourney(button.dataset.waypoint));
 });
 
-/* ============================================================
- * Update per frame: pemain & kamera jelajah
- * ============================================================ */
 const _f = new THREE.Vector3(), _r = new THREE.Vector3(), _mv = new THREE.Vector3();
 
 function updatePlayer(dt) {
@@ -1830,15 +1788,6 @@ function updatePlayer(dt) {
     P.pos.copy(resolveStreetViewSpawn(spawn.pos));
     P.vel.y = 0;
     P.onGround = true;
-  }
-
-  if (P.jumpRequested) {
-    P.jumpRequested = false;
-    if (P.onGround) {
-      P.vel.y = P.jumpVel;
-      P.pos.y += 0.01;
-      P.onGround = false;
-    }
   }
 
   if (_mv.lengthSq() > 0 && P.onGround) {
@@ -1903,13 +1852,10 @@ function updateFreeFly(dt) {
   orbitCam.position.y = Math.max(0.05, orbitCam.position.y);
 }
 
-/* ============================================================
- * Minimap
- * ============================================================ */
 const MM_W = 280;
 const MM_BG = "rgba(107, 79, 59, 0.15)";
 const MM_SVG_W = 1080;
-const MM_SVG_PX = 145; // piksel SVG per satuan dunia
+const MM_SVG_PX = 145;
 const MM_ADJ = { x: 4, y: 13 };
 const MM_TEMPLE_ADJ = {
   siwa:   { x: 5,   y: -13 },
@@ -1971,7 +1917,6 @@ function drawMinimap() {
   mmCtx.fillRect(0, 0, width, height);
   if (minimapLayer) mmCtx.drawImage(minimapLayer, 0, 0, width, height);
 
-  // semua candi selalu tampil (termasuk yang sedang dijelajahi)
   mmCtx.font = "600 11px 'Instrument Sans', sans-serif";
   mmCtx.textAlign = "center";
   mmCtx.textBaseline = "middle";
@@ -1991,7 +1936,6 @@ function drawMinimap() {
     mmCtx.fillText(tr(node.name), p.x, p.y - 8);
   }
 
-  // hotspot candi yang sedang dijelajahi
   if (isSV) {
     (POIS_BY_TEMPLE[spawn.id] || []).forEach((poi) => {
       const p = worldToCanvas(poi.pos.x, poi.pos.z, spawn.id);
@@ -2006,7 +1950,6 @@ function drawMinimap() {
     });
   }
 
-  // posisi & arah pemain
   const pp = worldToCanvas(camX, camZ, isSV ? spawn.id : nearestTempleId(camX, camZ));
   pp.x = mmClamp(pp.x, MM_PAD, width - MM_PAD);
   pp.y = mmClamp(pp.y, MM_PAD, height - MM_PAD);
@@ -2034,7 +1977,6 @@ function drawMinimap() {
   mmCtx.restore();
 }
 
-// klik minimap -> koordinat dunia (kebalikan worldToCanvas)
 function minimapWorldPoint(clientX, clientY) {
   const rect = mmCanvas.getBoundingClientRect();
   const t = (isSV && MM_TEMPLE_ADJ[spawn.id]) || { x: 0, y: 0 };
@@ -2051,7 +1993,6 @@ mmCanvas.addEventListener("click", (e) => {
   const point = minimapWorldPoint(e.clientX, e.clientY);
   const footY = P.pos.y - P.eyeH;
 
-  // tujuan terdekat: waypoint, atau hotspot candi bila lebih dekat
   const wp = WALK_WAYPOINTS[0].position;
   let dest = wp;
   let nearestDist = Math.hypot(point.x - wp.x, point.z - wp.z);
@@ -2076,9 +2017,6 @@ mmCanvas.addEventListener("click", (e) => {
   });
 });
 
-/* ============================================================
- * Memuat model: loader glTF & sistem chunk
- * ============================================================ */
 const draco = new DRACOLoader();
 draco.setDecoderPath("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/");
 draco.setDecoderConfig({ type: "js" });
@@ -2090,7 +2028,7 @@ loader.setDRACOLoader(draco);
 loader.setKTX2Loader(ktx2);
 loader.setMeshoptDecoder(MeshoptDecoder);
 
-const CHUNK_BASE = "assets/chunks/"; // tiap candi: assets/chunks/<id>/
+const CHUNK_BASE = "assets/chunks/";
 const LOAD_DIST = 10;
 const UNLOAD_DIST = 14;
 const MAX_PARALLEL = 2;
@@ -2131,7 +2069,6 @@ async function initSiwaChunks() {
   return set;
 }
 
-// ref = model collision yang sudah diposisikan (lihat addTempleCollision)
 async function attachTempleChunks(id, ref) {
   try {
     const set = await createChunkSet(`${CHUNK_BASE}${id}/`, `${id}-chunks`);
@@ -2197,7 +2134,6 @@ function updateChunks(camPos) {
 }
 setInterval(() => updateChunks(activeCamera.position), 500);
 
-// Gabungkan semua mesh collision menjadi satu geometri (posisi + index) untuk BVH
 function mergeCollisionGeometries(geometries) {
   const vertexCount = geometries.reduce((n, g) => n + g.attributes.position.count, 0);
   const indexCount = geometries.reduce((n, g) => n + (g.index ? g.index.count : g.attributes.position.count), 0);
@@ -2227,7 +2163,6 @@ function mergeCollisionGeometries(geometries) {
   return merged;
 }
 
-// Candi Siwa: chunk visual + collision
 (async () => {
   try {
     const siwaSet = await initSiwaChunks();
@@ -2260,14 +2195,38 @@ function mergeCollisionGeometries(geometries) {
     const rawGeo = mergeCollisionGeometries(collisionGeometries);
     rawGeo.computeBoundingBox();
     rawGeoRef = rawGeo;
+    collisionGeoById.siwa = [rawGeo.clone()];
 
     stageTxt.textContent = "";
 
-    const showEntry = () => {
+    const VALID_CANDI = new Set(["siwa", "wisnu", "brahma", "garuda", "nandi", "angsa"]);
+    const startId = new URLSearchParams(location.search).get("candi");
+
+    const tampilkanEntry = () => {
       entryScreen.classList.remove("hidden");
       journeyLayer.classList.remove("hidden");
       goOverview();
     };
+
+    // Masuk langsung ke mode Jelajah candi dari parameter URL
+    const langsungKeCandi = (id) => {
+      goOverview();
+      const t0 = performance.now();
+      const cek = setInterval(() => {
+        // collision candi lain dimuat di latar belakang, tunggu sampai siap
+        const siap = id === "siwa" || modelById[id];
+        if (!siap && performance.now() - t0 < 15000) return;
+        clearInterval(cek);
+        if (siap) beginJourney(id);
+        else tampilkanEntry();   // cadangan jika gagal dimuat
+      }, 100);
+    };
+
+    const showEntry = () => {
+      if (VALID_CANDI.has(startId)) langsungKeCandi(startId);
+      else tampilkanEntry();
+    };
+    console.log(`Model siap: ${(performance.now() / 1000).toFixed(2)} detik`);
     window.__modelReady = true;
     if (window.__loaderDone) showEntry();
     else window.addEventListener("loader-done", showEntry, { once: true });
@@ -2279,7 +2238,6 @@ function mergeCollisionGeometries(geometries) {
   }
 })();
 
-// Candi lain: collision (+ chunk visual)
 function bodyCenter(m, box) {
   const h = box.max.y - box.min.y;
   const y0 = box.min.y + h * 0.3;
@@ -2323,6 +2281,7 @@ function addTempleCollision(id) {
       if (!o.isMesh) return;
       const g = o.geometry.clone();
       g.applyMatrix4(o.matrixWorld);
+      (collisionGeoById[id] ??= []).push(g.clone());
       g.computeBoundsTree();
       const col = new THREE.Mesh(g, colliderMaterial);
       col.matrixAutoUpdate = false;
@@ -2335,9 +2294,115 @@ function addTempleCollision(id) {
 }
 Object.keys(TEMPLE_CENTERS).forEach(addTempleCollision);
 
-/* ============================================================
- * Loop render & inisialisasi
- * ============================================================ */
+function ukurBVH(geometries, ulang = 3, buangPertama = true) {
+  const triangle = geometries.reduce(
+    (n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0);
+  const waktu = [];
+  let byteBVH = 0;
+
+  for (let i = 0; i < ulang + (buangPertama ? 1 : 0); i++) {
+    let total = 0;
+    for (const geo of geometries) {
+      const g = geo.clone();
+      const t0 = performance.now();
+      const bvh = new MeshBVH(g);
+      total += performance.now() - t0;
+      if (i === 0) {
+        const s = MeshBVH.serialize(bvh, { cloneBuffers: false });
+        byteBVH += s.roots.reduce((a, r) => a + r.byteLength, 0);
+        if (!geo.index) byteBVH += s.index.byteLength; // index baru akibat BVH
+      }
+    }
+    if (!(buangPertama && i === 0)) waktu.push(total);
+  }
+
+  const rata = waktu.reduce((a, b) => a + b, 0) / waktu.length;
+  const sd = Math.sqrt(waktu.reduce((a, b) => a + (b - rata) ** 2, 0) / (waktu.length - 1));
+  return { triangle, waktu: waktu.map((w) => +w.toFixed(1)), rataMs: +rata.toFixed(1), sdMs: +sd.toFixed(1), memoriMB: +(byteBVH / 1048576).toFixed(3) };
+}
+
+window.ujiBVH = function () {
+  const ids = ["siwa", ...Object.keys(TEMPLE_CENTERS)];
+  const belum = ids.filter((id) => !collisionGeoById[id]);
+  if (belum.length) { console.warn("Belum dimuat:", belum); return; }
+
+  const hasil = {};
+  const total = { triangle: 0, rataMs: 0, memoriMB: 0 };
+  for (const id of ids) {
+    const r = ukurBVH(collisionGeoById[id]);
+    hasil[id] = r;
+    total.triangle += r.triangle;
+    total.rataMs += r.rataMs;
+    total.memoriMB += r.memoriMB;
+  }
+  total.rataMs = +total.rataMs.toFixed(1);
+  total.memoriMB = +total.memoriMB.toFixed(3);
+  hasil.TOTAL = total;
+  console.table(hasil);
+  return hasil;
+};
+
+// ===== ALAT UKUR (hapus setelah pengujian) =====
+const stats = new Stats();
+document.body.appendChild(stats.dom);
+
+const uji = { on: false, dts: [], calls: 0, tris: 0, n: 0, frames: 0 };
+
+function ujiFrame(dt) {
+  uji.frames++;
+  if (!uji.on) return;
+  uji.dts.push(dt * 1000);
+  uji.calls += renderer.info.render.calls;
+  uji.tris += renderer.info.render.triangles;
+  uji.n++;
+}
+
+const chunkTermuat = () =>
+  chunkSets.reduce((n, s) => n + s.chunks.filter((c) => c.state === "loaded").length, 0);
+
+window.fpsSelesai = () => {
+  uji.on = false;
+  const ms = uji.dts.slice(1).sort((a, b) => a - b);   // buang frame pertama
+  const n = ms.length;
+  const hasil = {
+    "FPS rata-rata": +(n / (ms.reduce((a, b) => a + b, 0) / 1000)).toFixed(1),
+    "FPS min": +(1000 / ms[n - 1]).toFixed(1),
+    "FPS 1% low": +(1000 / ms[Math.ceil(n * 0.99) - 1]).toFixed(1),
+    "Draw call": Math.round(uji.calls / uji.n),
+    "Triangle aktif": Math.round(uji.tris / uji.n),
+    "Chunk termuat": chunkTermuat(),
+    frame: n,
+  };
+  console.table(hasil);
+  return hasil;
+};
+
+window.fpsMulai = (detik = 60) => {
+  Object.assign(uji, { on: true, dts: [], calls: 0, tris: 0, n: 0 });
+  console.log(`Rekam ${detik} detik, mulai jelajah sekarang...`);
+  setTimeout(window.fpsSelesai, detik * 1000);
+};
+
+window.logChunkMulai = (detik = 300, interval = 5) => {
+  const baris = [];
+  let t = 0, f0 = uji.frames;
+  const catat = () => {
+    const fps = t === 0 ? null : (uji.frames - f0) / interval;
+    f0 = uji.frames;
+    baris.push({
+      detik: t,
+      chunk: chunkTermuat(),
+      triangle: renderer.info.render.triangles,
+      fps: fps && +fps.toFixed(1),
+      peristiwa: mapMode ? "Map" : isSV ? "Jelajah-" + spawn.id : "Udara",
+    });
+    if (t >= detik) { clearInterval(id); console.table(baris); }
+    t += interval;
+  };
+  const id = setInterval(catat, interval * 1000);
+  catat();
+};
+
 const clock = new THREE.Clock();
 let frame = 0;
 
@@ -2357,7 +2422,7 @@ function animate() {
   if (mapMode) {
     const t = performance.now() / 1000;
     mapGroup.children.forEach((h) => {
-      h.position.y = Math.sin(t * 0.5 + h.userData.phase) * 0.1; // mengambang pelan
+      h.position.y = Math.sin(t * 0.5 + h.userData.phase) * 0.1; 
     });
     updateMapPins();
   }
@@ -2371,6 +2436,8 @@ function animate() {
   if (slowTick) drawMinimap();
 
   renderer.render(scene, activeCamera);
+  ujiFrame(dt);
+  stats.update();
 }
 
 bgMusic.volume = BG_MUSIC_VOLUME;
@@ -2396,7 +2463,6 @@ let savedLang = "id";
 try { savedLang = localStorage.getItem("candiSiwaLang") || "id"; } catch {}
 applyLanguage(savedLang);
 
-// judul layar masuk bergantian: Latin <-> aksara Jawa
 const entryTitleWords = document.querySelectorAll(".entry-title-word");
 let entryTitleIndex = 0;
 if (entryTitleWords.length > 1) {

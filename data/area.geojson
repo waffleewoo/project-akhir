@@ -1,0 +1,6 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type": "Feature", "properties": {"nama": "Area Kompleks Prambanan"}, "geometry": {"type": "Polygon", "coordinates": [[[110.49063025, -7.75121752], [110.4922707, -7.75119493], [110.49228678, -7.75282809], [110.49063742, -7.7528409], [110.49063025, -7.75121752]]]}}
+  ]
+}

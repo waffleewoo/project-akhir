@@ -1,0 +1,11 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type": "Feature", "properties": {"nama": "Candi Siwa", "jenis": "utama", "img": "./css/assets/candi/siwa.jpg", "desc": "Candi tertinggi di Prambanan (±47 m), dengan empat bilik yang menyimpan arca Siwa Mahadewa, Durga, Ganesha, dan Agastya."}, "geometry": {"type": "Point", "coordinates": [110.49118332, -7.75200253]}},
+    {"type": "Feature", "properties": {"nama": "Candi Brahma", "jenis": "utama", "img": "./css/assets/candi/brahma.png", "desc": "Didedikasikan untuk Dewa Brahma, dewa pencipta dalam Trimurti, dengan arca Brahma berwajah empat di ruang utamanya."}, "geometry": {"type": "Point", "coordinates": [110.49117791, -7.75233992]}},
+    {"type": "Feature", "properties": {"nama": "Candi Wisnu", "jenis": "utama", "img": "./css/assets/candi/wisnu.jpg", "desc": "Didedikasikan untuk Dewa Wisnu, pemelihara alam semesta, dengan arca Wisnu bertangan empat di ruang utamanya."}, "geometry": {"type": "Point", "coordinates": [110.49116986, -7.7516735]}},
+    {"type": "Feature", "properties": {"nama": "Candi Angsa", "jenis": "wahana", "img": "./css/assets/candi/angsa.jpg", "desc": "Melambangkan Angsa (Hamsa), kendaraan Dewa Brahma yang dalam tradisi Hindu dikaitkan dengan kebijaksanaan."}, "geometry": {"type": "Point", "coordinates": [110.49162542, -7.75233726]}},
+    {"type": "Feature", "properties": {"nama": "Candi Nandi", "jenis": "wahana", "img": "./css/assets/candi/nandi.png", "desc": "Menyimpan arca Nandi, lembu suci yang menjadi kendaraan Dewa Siwa, serta arca Surya dan Candra."}, "geometry": {"type": "Point", "coordinates": [110.49161871, -7.75200306]}},
+    {"type": "Feature", "properties": {"nama": "Candi Garuda", "jenis": "wahana", "img": "./css/assets/candi/garuda.jpg", "desc": "Berkaitan dengan Garuda, makhluk mitologi yang menjadi kendaraan Dewa Wisnu dan melambangkan kesetiaan serta pengabdian."}, "geometry": {"type": "Point", "coordinates": [110.49162114, -7.75166562]}}
+  ]
+}

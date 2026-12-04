@@ -21,16 +21,14 @@
   <link rel="stylesheet" href="./css/style.css" />
 
   <script>
-    // hilangkan "index.html" dari url
     if (location.pathname.endsWith("/index.html")) {
       history.replaceState(null, "", location.pathname.replace(/index\.html$/, "") + location.search + location.hash);
     }
   </script>
   <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
 </head>
-<body>
 
-  <!-- LOADING + INTRO -->
+<body>
   <div id="loader">
     <img class="ld-img" src="./css/assets/loading.png" alt="" />
     <div class="ld-pill">WEBGIS &amp; VIRTUAL TOUR · PRAMBANAN</div>
@@ -57,8 +55,9 @@
 
     <div class="nav-links">
       <a href="#tentang">Pengenalan</a>
-      <a href="#data">Data</a>
-      <a href="#peta">Peta</a>
+      <a href="#data">Akuisisi</a>
+      <a href="#history">Penelitian</a>
+      <a href="#peta">WebGIS</a>
       <a href="#tour">Tour</a>
     </div>
     <a href="#peta" class="btn-primary nav-cta">Buka Peta →</a>
@@ -69,8 +68,9 @@
     </button>
     <div class="nav-menu">
       <a href="#tentang">Pengenalan</a>
-      <a href="#data">Data</a>
-      <a href="#peta">Peta</a>
+      <a href="#data">Akuisisi</a>
+      <a href="#history">Penelitian</a>
+      <a href="#peta">WebGIS</a>
       <a href="#tour">Tour</a>
       <a href="#peta" class="btn-primary">Buka Peta →</a>
     </div>
@@ -78,7 +78,6 @@
 
   <main class="page">
 
-    <!-- HERO -->
     <section id="hero" class="hero">
       <svg class="hero-star" viewBox="0 0 120 120" width="120"><path d="M60 0L62.6 57.4L120 60L62.6 62.6L60 120L57.4 62.6L0 60L57.4 57.4Z"/></svg>
       <div class="hero-spacer"></div>
@@ -102,7 +101,6 @@
       </div>
     </section>
 
-    <!-- PENGENALAN -->
     <section id="tentang" class="section section-bg1">
       <div class="main-container">
         <div class="intro-split reveal">
@@ -117,7 +115,7 @@
           <div>
             <div class="label label-muted">Pengenalan</div>
             <h2>Jejak Sejarah.<br /><span class="text-green">Warisan Peradaban.</span></h2>
-            <p class="text-large intro-text">Prambanan dibangun untuk memuliakan Trimurti: Brahma, Wisnu, dan Siwa. Menara Siwa menjulang sekitar 47 meter di pusat kompleks.</p>
+            <p class="text-large intro-text">Prambanan dibangun untuk memuliakan Trimurti: Brahma, Wisnu, dan Siwa. Candi Siwa menjulang sekitar 47 meter di pusat kompleks.</p>
             <div class="intro-stat">
               <span class="intro-stat-num">240+</span>
               <span class="intro-stat-label">Candi dalam<br />kompleks awal</span>
@@ -127,7 +125,6 @@
       </div>
     </section>
 
-    <!-- DATA MULTI-SENSOR (scroll horizontal) -->
     <section id="data" class="section-data">
       <div id="hs-wrap">
         <div class="hscroll-sticky">
@@ -142,7 +139,6 @@
       </div>
     </section>
 
-    <!-- RIWAYAT PENELITIAN -->
     <section id="history" class="section-history">
       <div id="hx-wrap">
         <div class="hx-sticky">
@@ -175,7 +171,6 @@
       </div>
     </section>
 
-    <!-- PETA -->
     <section id="peta" class="section section-bg1">
       <div class="main-container">
         <div class="peta-head reveal">
@@ -220,11 +215,10 @@
             </div>
             <div class="side-card">
               <div class="label-small">Kontrol Layer</div>
-              <button class="layer-btn on" data-layer="candi"   style="--c:#2a2119"><span class="dot"></span>Titik Candi Utama</button>
+              <button class="layer-btn on" data-layer="candi"   style="--c:#ffda3d"><span class="dot"></span>Titik Candi Utama</button>
               <button class="layer-btn on" data-layer="wahana"  style="--c:#3d6b65"><span class="dot"></span>Titik Candi Wahana</button>
               <button class="layer-btn on" data-layer="area"    style="--c:#7d5b83"><span class="dot"></span>Area Kompleks</button>
-              <button class="layer-btn on" data-layer="base"    style="--c:#c0392b"><span class="dot"></span>Titik Base</button>
-              <button class="layer-btn on" data-layer="rover"   style="--c:#2563eb"><span class="dot"></span>Titik Rover</button>
+              <button class="layer-btn on" data-layer="defor"   style="--c:#2563eb"><span class="dot"></span>Titik Pengamatan Deformasi</button>
               <button class="layer-btn on" data-layer="prisma"  style="--c:#d97706"><span class="dot"></span>Titik Prisma</button>
             </div>
           </div>
@@ -232,42 +226,35 @@
       </div>
     </section>
 
-    <!-- VIRTUAL TOUR -->
     <section id="tour" class="tour-section">
       <div class="main-container">
         <div class="tour-top reveal">
           <div>
-            <div class="label" style="color:var(--bg-3)">Virtual Tour 3D</div>
+            <div class="label label-muted">Virtual Tour 3D</div>
             <h2>Langkah Masuk Menuju Masa Lalu</h2>
           </div>
           <div class="tour-side">
             <p class="text-large">Pilih salah satu candi pada denah untuk melihat deskripsinya, lalu mulai Virtual Tour 3D interaktif berbasis HBIM.</p>
-            <a href="./Virtual Tour/index.html" class="tour-button">Masuk Virtual Tour →</a>
+            <a href="./Virtual%20Tour/index.html" class="tour-button">Masuk Virtual Tour →</a>
           </div>
         </div>
         <div class="reveal delay-2">
           <div class="floorplan-card" id="floorplan">
-            <div class="floorplan-top"><span>REKONSTRUKSI RUANG</span><span>KOMPLEKS PRAMBANAN</span></div>
             <div id="fp-svg"></div>
-            <div class="floorplan-caption"><span>POROS UTARA—SELATAN</span><span>ILUSTRASI KONSEPTUAL</span></div>
-            <div class="floorplan-number">01</div>
           </div>
         </div>
       </div>
     </section>
   </main>
 
-  <!-- FOOTER -->
   <footer id="credit-footer">
     <div class="cf-card">
       <div class="cf-grid">
 
         <div class="cf-col cf-left">
           <div class="cf-h">Kredit</div>
-          <div class="cf-item"><span class="cf-label">Dikembangkan oleh</span><span class="cf-name">Azha Yuniati</span></div>
-          <div class="cf-item"><span class="cf-label">Dosen pembimbing</span><span class="cf-name">Ir. Erlyna Nour Arrofiqoh, S.T., M.Eng.</span></div>
-          <div class="cf-item"><span class="cf-label">Program studi</span><span class="cf-name">Teknologi Survei dan Pemetaan Dasar</span></div>
-          <div class="cf-item"><span class="cf-label">Institusi</span><span class="cf-name">Sekolah Vokasi, UGM</span></div>
+          <div class="cf-item"><span class="cf-name">Azha Yuniati · 2026</span></div>
+          <div class="cf-item"><span class="cf-name">Proyek Akhir — Sekolah Vokasi UGM</span></div>
         </div>
 
         <div class="cf-center">
@@ -289,9 +276,9 @@
           <div class="cf-h">Jelajahi</div>
           <div class="cf-links">
             <a href="#tentang">Pengenalan</a>
-            <a href="#history">Riwayat</a>
-            <a href="#data">Data</a>
-            <a href="#peta">Peta</a>
+            <a href="#data">Akuisisi</a>
+            <a href="#history">Penelitian</a>
+            <a href="#peta">WebGIS</a>
             <a href="#tour">Tour</a>
             <a href="#hero">Kembali ke atas ↑</a>
           </div>

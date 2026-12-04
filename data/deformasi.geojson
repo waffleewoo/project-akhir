@@ -1,0 +1,18 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {"type": "Feature", "properties": {"nama": "DEFOR 1"}, "geometry": {"type": "Point", "coordinates": [110.49138258010302, -7.751033032668306]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 2"}, "geometry": {"type": "Point", "coordinates": [110.492398500159, -7.751034612947866]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 3"}, "geometry": {"type": "Point", "coordinates": [110.49232893011597, -7.753060361559987]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 4"}, "geometry": {"type": "Point", "coordinates": [110.49121846647282, -7.7533469921720615]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 5"}, "geometry": {"type": "Point", "coordinates": [110.490656022085, -7.752056855722691]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 6"}, "geometry": {"type": "Point", "coordinates": [110.49099387037842, -7.751653608558374]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 7"}, "geometry": {"type": "Point", "coordinates": [110.4909125329799, -7.751801364455408]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 8"}, "geometry": {"type": "Point", "coordinates": [110.49100197621645, -7.7523317086309875]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 9"}, "geometry": {"type": "Point", "coordinates": [110.49122001658131, -7.75249905466877]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 10"}, "geometry": {"type": "Point", "coordinates": [110.49142579856002, -7.752201189765036]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 11"}, "geometry": {"type": "Point", "coordinates": [110.49148771251262, -7.751999364526685]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 12"}, "geometry": {"type": "Point", "coordinates": [110.49143638936532, -7.75177637217963]}},
+    {"type": "Feature", "properties": {"nama": "DEFOR 13"}, "geometry": {"type": "Point", "coordinates": [110.49154080686002, -7.751536664903359]}}
+  ]
+}

@@ -1,8 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Instrument+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap");
 
-/* ============================================================
- * Token
- * ============================================================ */
 :root {
   --dark: #1f2937;
   --green: #2d7d5a;
@@ -68,9 +65,6 @@ body.map-mode {
   display: none !important;
 }
 
-/* ============================================================
- * Loader
- * ============================================================ */
 #loader {
   position: absolute;
   inset: 0;
@@ -184,16 +178,12 @@ body.map-mode {
   font: 400 16px var(--font-display);
   color: var(--green);
 }
-/* Perangkat mobile: sembunyikan progress, loader tidak dijalankan */
 .mobile-blocked .ld-bar,
 .mobile-blocked .load-state,
 .mobile-blocked #stageTxt {
   display: none;
 }
 
-/* ============================================================
- * Layar masuk
- * ============================================================ */
 #entryScreen {
   position: absolute;
   inset: 0;
@@ -281,7 +271,6 @@ body.map-mode {
   opacity: 1;
   transform: translateY(0);
 }
-/* Aksara Jawa: dinaikkan sedikit */
 .entry-title-word:nth-child(2) {
   transform: translateY(-30px);
   line-height: 1.2;
@@ -345,9 +334,6 @@ body.map-mode {
   letter-spacing: 0.1px;
 }
 
-/* ============================================================
- * Awan dekoratif (layar masuk & peta)
- * ============================================================ */
 .clouds {
   position: absolute;
   inset: 0;
@@ -381,9 +367,6 @@ body.map-mode {
 .c9  { --d: 12s; --delay: -8s; --flip: -1; --r: 3deg;  width: 95px;  top: 6%;  right: 15%; }
 .c12 { --d: 13s; --delay: -6s; --flip: 1;  --r: -2deg; width: 75px;  top: 22%; right: 22%; }
 
-/* ============================================================
- * Perjalanan (waypoint & transisi)
- * ============================================================ */
 #journeyLayer {
   position: absolute;
   inset: 0;
@@ -433,9 +416,6 @@ body.map-mode {
   text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
 }
 
-/* ============================================================
- * HUD
- * ============================================================ */
 #topbar {
   position: absolute;
   top: var(--space-5);
@@ -643,9 +623,6 @@ body.map-mode {
   transform: translateX(-50%) translateY(0);
 }
 
-/* ============================================================
- * Hotspot (POI & gerbang candi)
- * ============================================================ */
 #poiLayer {
   position: absolute;
   inset: 0;
@@ -703,9 +680,6 @@ body.map-mode {
   pointer-events: none;
 }
 
-/* ============================================================
- * Kartu info POI
- * ============================================================ */
 #poiModal {
   position: absolute;
   inset: 0;
@@ -836,9 +810,6 @@ body.map-mode {
   background: var(--green-light);
 }
 
-/* ============================================================
- * Mode peta
- * ============================================================ */
 #mapScreen {
   position: absolute;
   inset: 0;
@@ -1004,10 +975,6 @@ body.map-mode #hints {
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
-
-/* ============================================================
- * Layar sempit (jendela desktop yang diperkecil)
- * ============================================================ */
 @media (max-width: 700px) {
   #mapBackBtn { top: 16px; left: 16px; }
   .map-title { top: 64px; }

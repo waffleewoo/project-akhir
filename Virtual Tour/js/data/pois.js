@@ -1825,7 +1825,7 @@ export const POIS_BY_TEMPLE = {
     {
         id: "candra",
         name: { id: "Dewa Candra", en: "Lord Chandra" },
-        dir: { id: "Dinding Belakang Sisi Kanan", en: "Right Side Back Wall)" },
+        dir: { id: "Dinding Belakang Sisi Kanan", en: "Right Side Back Wall" },
         pos: new THREE.Vector3(4.923, 0.550, 0.216),
         radius: 0.35,
         img: "./assets/poi/nandi/candra nandi.JPG",
