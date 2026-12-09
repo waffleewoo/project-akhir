@@ -797,6 +797,18 @@ body.hx-lock { overflow: hidden; }
   position: relative;
   width: 100%;
 }
+.awan { position: absolute; height: auto; opacity: 0.22; pointer-events: none; }
+.awan-1  { top: 22%; left: 3%;   width: clamp(56px, 8vw, 140px); }
+.awan-2  { top: 14%; right: 3%;  width: clamp(44px, 6vw, 110px); transform: scaleX(-1); }
+.awan-3  { top: 70%; left: 2%;   width: clamp(48px, 6.5vw, 120px); }
+.awan-4  { top: 78%; right: 4%;  width: clamp(60px, 9vw, 150px); transform: scaleX(-1); }
+.awan-5  { top: 4%;  left: 30%;  width: clamp(36px, 4.5vw, 80px); }
+.awan-6  { top: 6%;  right: 22%; width: clamp(40px, 5vw, 90px); transform: scaleX(-1); }
+.awan-7  { top: 36%; left: 12%;  width: clamp(36px, 4.5vw, 80px); }
+.awan-8  { top: 30%; right: 12%; width: clamp(40px, 5.5vw, 100px); }
+.awan-9  { top: 88%; left: 24%;  width: clamp(44px, 6vw, 110px); transform: scaleX(-1); }
+.awan-10 { top: 84%; right: 24%; width: clamp(36px, 4.5vw, 80px); }
+.awan-11 { top: 2%;  right: 38%; width: clamp(32px, 4vw, 70px); }
 .floorplan-svg { display: block; width: 100%; }
 .fp-temple { cursor: pointer; transition: filter 0.2s; }
 .fp-temple:hover { filter: brightness(1.5); }
@@ -852,6 +864,24 @@ body.hx-lock { overflow: hidden; }
   .tour-pop-title { font-size: 20px; }
   .tour-pop-text { font-size: 12px; line-height: 18px; }
   .tour-pop-close { top: 18px; right: 18px; }
+}
+
+/* ===== ABOUT ===== */
+.about-section { padding: 80px 0 120px; background: var(--bg-3); }
+.about-head { padding-top: 32px; margin-bottom: 40px; border-top: 1px dashed var(--dark-32); }
+.about-lead { max-width: none; margin-top: 20px; color: var(--dark-64); }
+.about-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; align-items: start; }
+.about-grid .side-card:nth-child(1) { grid-column: 1; grid-row: 1; }
+.about-grid .side-card:nth-child(2) { grid-column: 1; grid-row: 2; }
+.about-grid .side-card:nth-child(3) { grid-column: 2; grid-row: 1 / span 2; align-self: stretch; }
+.about-grid .side-card { padding: 24px; }
+.about-grid ul { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.about-grid li { font-size: 14px; line-height: 1.55; color: var(--dark-64); }
+.about-grid li b { font-weight: 500; color: var(--dark); }
+.about-note { margin-top: 24px; font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.5px; color: var(--dark-32); }
+@media (max-width: 1000px) {
+  .about-grid { grid-template-columns: 1fr; }
+  .about-grid .side-card:nth-child(n) { grid-column: auto; grid-row: auto; }
 }
 
 /* ===== FOOTER ===== */

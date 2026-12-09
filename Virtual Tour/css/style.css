@@ -981,3 +981,20 @@ body.map-mode #hints {
   .map-panel { display: none; }
   .c2, .c4, .c6, .c8 { display: none; }
 }
+
+#fpsBox {
+  position: absolute;
+  top: var(--space-5);
+  right: var(--space-5);
+  z-index: 10;
+  display: none;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(10px);
+  font: 500 12px var(--font-mono);
+  color: var(--green);
+  pointer-events: none;
+}

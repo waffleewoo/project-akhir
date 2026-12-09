@@ -1,11 +1,10 @@
-import Stats from "three/examples/jsm/libs/stats.module.js";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/examples/jsm/loaders/DRACOLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { KTX2Loader } from "three/examples/jsm/loaders/KTX2Loader.js";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { MeshBVH, computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
+import { computeBoundsTree, disposeBoundsTree, acceleratedRaycast } from "three-mesh-bvh";
 import { MAP_NODES } from "./data/temple.js";
 import { POIS_BY_TEMPLE, POIS } from "./data/pois.js";
 
@@ -455,6 +454,32 @@ const modelById = {};
 const extraColliders = [];
 const collisionGeoById = {};
 
+const silhouetteMat = new THREE.MeshLambertMaterial({ color: 0x4a4234, side: THREE.DoubleSide });
+const silhouetteGroup = new THREE.Group();
+silhouetteGroup.visible = false;
+scene.add(silhouetteGroup);
+const silhouettes = {};
+
+function buildSilhouettes() {
+  const src = { siwa: siwaColScene, ...modelById };
+  for (const [id, obj] of Object.entries(src)) {
+    if (!obj || silhouettes[id]) continue;
+    const c = obj.clone(true);
+    c.traverse((o) => { if (o.isMesh) o.material = silhouetteMat; });
+    silhouetteGroup.add(c);
+    silhouettes[id] = c;
+  }
+}
+
+function applyTempleVisibility() {
+  const active = isSV ? spawn.id : null;
+  if (active) buildSilhouettes();
+  if (templeModel) templeModel.visible = !active || active === "siwa";
+  extraModels.forEach((m) => (m.visible = !active || m.name === `${active}-chunks`));
+  for (const [id, o] of Object.entries(silhouettes)) o.visible = !!active && id !== active;
+  silhouetteGroup.visible = !!active;
+}
+
 const gsap = window.gsap;
 
 const NAV_EYE_HEIGHT = 0.13;
@@ -704,17 +729,25 @@ function loadFloorArrowTexture() {
 
   const img = new Image();
   img.onload = () => {
+    const t = document.createElement("canvas");
+    t.width = t.height = 88;
+    const tc = t.getContext("2d");
+    tc.drawImage(img, 0, 0, 88, 88);
+    tc.globalCompositeOperation = "source-in";
+    tc.fillStyle = "#fff";
+    tc.fillRect(0, 0, 88, 88);
+
     ctx.clearRect(0, 0, 128, 128);
     ctx.save();
     ctx.translate(64, 64);
     ctx.shadowColor = "rgba(0,0,0,.35)";
     ctx.shadowBlur = 12;
-    ctx.drawImage(img, -44, -44, 88, 88);
+    ctx.drawImage(t, -44, -44);
     ctx.restore();
     texture.needsUpdate = true;
   };
-  img.onerror = () => console.warn("Gagal memuat navigation-arrow.svg — cek path asetnya.");
-  img.src = "./assets/navigation-arrow.svg";
+  img.onerror = () => console.warn("Gagal memuat navigation.svg — cek path asetnya.");
+  img.src = "./assets/navigation.svg";
   return texture;
 }
 
@@ -1007,12 +1040,15 @@ function moveToFloorPoint(point, { usePath = false, onComplete = null } = {}) {
   walkTimeline = tl;
 
   let segmentStart = P.pos.clone();
+  let currentYaw = P.yaw;
   travelPath.forEach((segmentEnd) => {
     const dx = segmentEnd.x - segmentStart.x;
     const dz = segmentEnd.z - segmentStart.z;
     const segmentDistance = Math.hypot(dx, dz);
     if (segmentDistance < 0.001) return;
-    const yaw = Math.atan2(-dx, -dz);
+    const rawYaw = Math.atan2(-dx, -dz);
+    const yaw = currentYaw + Math.atan2(Math.sin(rawYaw - currentYaw), Math.cos(rawYaw - currentYaw));
+    currentYaw = yaw;
     const duration = Math.max(0.12, segmentDistance / P.walkSpd);
     let lastX = P.pos.x, lastZ = P.pos.z;
 
@@ -1692,6 +1728,7 @@ function enterSV() {
   setPixelRatioMax(PR_SV_MAX);
   scene.fog = streetViewFog;
   scene.background = SKY;
+  applyTempleVisibility();
 }
 
 function exitSV() {
@@ -1706,6 +1743,7 @@ function exitSV() {
   setPixelRatioMax(PR_ORBIT_MAX);
   scene.fog = orbitFog;
   scene.background = ORBIT_BACKGROUND;
+  applyTempleVisibility();
 }
 
 function stopTourMotion() {
@@ -2079,6 +2117,7 @@ async function attachTempleChunks(id, ref) {
     set.root.visible = !mapMode;
     scene.add(set.root);
     extraModels.push(set.root);
+    if (isSV) applyTempleVisibility();
   } catch (e) {
     console.error("Gagal menyiapkan chunk", id, e);
   }
@@ -2120,10 +2159,11 @@ async function loadChunk(set, c) {
 
 function updateChunks(camPos) {
   for (const set of chunkSets) {
+    const hidden = !set.root.visible && !mapMode;
     for (const c of set.chunks) {
       const d = Math.max(0, camPos.distanceTo(c.center) - c.radius);
-      if (c.state === "idle" && d < LOAD_DIST && set.loading < MAX_PARALLEL) loadChunk(set, c);
-      else if (c.state === "loaded" && d > UNLOAD_DIST) {
+      if (c.state === "idle" && !hidden && d < LOAD_DIST && set.loading < MAX_PARALLEL) loadChunk(set, c);
+      else if (c.state === "loaded" && (hidden || d > UNLOAD_DIST)) {
         set.root.remove(c.object);
         disposeObject(c.object);
         c.object = null;
@@ -2294,114 +2334,22 @@ function addTempleCollision(id) {
 }
 Object.keys(TEMPLE_CENTERS).forEach(addTempleCollision);
 
-function ukurBVH(geometries, ulang = 3, buangPertama = true) {
-  const triangle = geometries.reduce(
-    (n, g) => n + (g.index ? g.index.count : g.attributes.position.count) / 3, 0);
-  const waktu = [];
-  let byteBVH = 0;
+const fpsBox = document.createElement("div");
+fpsBox.id = "fpsBox";
+document.body.appendChild(fpsBox);
+let fpsFrames = 0, fpsLast = performance.now();
 
-  for (let i = 0; i < ulang + (buangPertama ? 1 : 0); i++) {
-    let total = 0;
-    for (const geo of geometries) {
-      const g = geo.clone();
-      const t0 = performance.now();
-      const bvh = new MeshBVH(g);
-      total += performance.now() - t0;
-      if (i === 0) {
-        const s = MeshBVH.serialize(bvh, { cloneBuffers: false });
-        byteBVH += s.roots.reduce((a, r) => a + r.byteLength, 0);
-        if (!geo.index) byteBVH += s.index.byteLength; // index baru akibat BVH
-      }
-    }
-    if (!(buangPertama && i === 0)) waktu.push(total);
+function updateFpsBox() {
+  fpsFrames++;
+  const now = performance.now();
+  if (now - fpsLast >= 500) {
+    fpsBox.textContent = Math.round((fpsFrames * 1000) / (now - fpsLast)) + " FPS";
+    fpsFrames = 0;
+    fpsLast = now;
   }
-
-  const rata = waktu.reduce((a, b) => a + b, 0) / waktu.length;
-  const sd = Math.sqrt(waktu.reduce((a, b) => a + (b - rata) ** 2, 0) / (waktu.length - 1));
-  return { triangle, waktu: waktu.map((w) => +w.toFixed(1)), rataMs: +rata.toFixed(1), sdMs: +sd.toFixed(1), memoriMB: +(byteBVH / 1048576).toFixed(3) };
+  const show = !mapMode && entryScreen.classList.contains("hidden");
+  fpsBox.style.display = show ? "block" : "none";
 }
-
-window.ujiBVH = function () {
-  const ids = ["siwa", ...Object.keys(TEMPLE_CENTERS)];
-  const belum = ids.filter((id) => !collisionGeoById[id]);
-  if (belum.length) { console.warn("Belum dimuat:", belum); return; }
-
-  const hasil = {};
-  const total = { triangle: 0, rataMs: 0, memoriMB: 0 };
-  for (const id of ids) {
-    const r = ukurBVH(collisionGeoById[id]);
-    hasil[id] = r;
-    total.triangle += r.triangle;
-    total.rataMs += r.rataMs;
-    total.memoriMB += r.memoriMB;
-  }
-  total.rataMs = +total.rataMs.toFixed(1);
-  total.memoriMB = +total.memoriMB.toFixed(3);
-  hasil.TOTAL = total;
-  console.table(hasil);
-  return hasil;
-};
-
-// ===== ALAT UKUR (hapus setelah pengujian) =====
-const stats = new Stats();
-document.body.appendChild(stats.dom);
-
-const uji = { on: false, dts: [], calls: 0, tris: 0, n: 0, frames: 0 };
-
-function ujiFrame(dt) {
-  uji.frames++;
-  if (!uji.on) return;
-  uji.dts.push(dt * 1000);
-  uji.calls += renderer.info.render.calls;
-  uji.tris += renderer.info.render.triangles;
-  uji.n++;
-}
-
-const chunkTermuat = () =>
-  chunkSets.reduce((n, s) => n + s.chunks.filter((c) => c.state === "loaded").length, 0);
-
-window.fpsSelesai = () => {
-  uji.on = false;
-  const ms = uji.dts.slice(1).sort((a, b) => a - b);   // buang frame pertama
-  const n = ms.length;
-  const hasil = {
-    "FPS rata-rata": +(n / (ms.reduce((a, b) => a + b, 0) / 1000)).toFixed(1),
-    "FPS min": +(1000 / ms[n - 1]).toFixed(1),
-    "FPS 1% low": +(1000 / ms[Math.ceil(n * 0.99) - 1]).toFixed(1),
-    "Draw call": Math.round(uji.calls / uji.n),
-    "Triangle aktif": Math.round(uji.tris / uji.n),
-    "Chunk termuat": chunkTermuat(),
-    frame: n,
-  };
-  console.table(hasil);
-  return hasil;
-};
-
-window.fpsMulai = (detik = 60) => {
-  Object.assign(uji, { on: true, dts: [], calls: 0, tris: 0, n: 0 });
-  console.log(`Rekam ${detik} detik, mulai jelajah sekarang...`);
-  setTimeout(window.fpsSelesai, detik * 1000);
-};
-
-window.logChunkMulai = (detik = 300, interval = 5) => {
-  const baris = [];
-  let t = 0, f0 = uji.frames;
-  const catat = () => {
-    const fps = t === 0 ? null : (uji.frames - f0) / interval;
-    f0 = uji.frames;
-    baris.push({
-      detik: t,
-      chunk: chunkTermuat(),
-      triangle: renderer.info.render.triangles,
-      fps: fps && +fps.toFixed(1),
-      peristiwa: mapMode ? "Map" : isSV ? "Jelajah-" + spawn.id : "Udara",
-    });
-    if (t >= detik) { clearInterval(id); console.table(baris); }
-    t += interval;
-  };
-  const id = setInterval(catat, interval * 1000);
-  catat();
-};
 
 const clock = new THREE.Clock();
 let frame = 0;
@@ -2436,8 +2384,7 @@ function animate() {
   if (slowTick) drawMinimap();
 
   renderer.render(scene, activeCamera);
-  ujiFrame(dt);
-  stats.update();
+  updateFpsBox();
 }
 
 bgMusic.volume = BG_MUSIC_VOLUME;
