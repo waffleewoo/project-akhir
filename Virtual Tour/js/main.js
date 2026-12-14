@@ -924,8 +924,7 @@ function navigationSegmentClear(from, to) {
 }
 
 function findWalkablePath(destination) {
-  const target = walkablePointNear(destination.x, destination.z, P.pos.y);
-  if (!target) return null;
+  const target = walkablePointNear(destination.x, destination.z, P.pos.y) ?? destination;
   if (Math.hypot(target.x - P.pos.x, target.z - P.pos.z) < 0.001) return [];
 
   const bounds = spawn.id === "siwa"
@@ -943,10 +942,13 @@ function findWalkablePath(destination) {
   const previous = new Map();
   const nodes = new Map([["0,0", start]]);
   let goalKey = null;
+  let bestKey = "0,0", bestDist = Infinity;
 
   for (let cursor = 0; cursor < queue.length && cursor < NAV_PATH_MAX_NODES; cursor++) {
     const node = queue[cursor];
     const nodeKey = `${node.ix},${node.iz}`;
+    const dd = Math.hypot(node.x - target.x, node.z - target.z);
+    if (dd < bestDist) { bestDist = dd; bestKey = nodeKey; }
     if (Math.hypot(node.x - target.x, node.z - target.z) <= NAV_PATH_STEP * 0.8) {
       if (navigationSegmentClear(node, target) && isPlayerSpaceClear(target)) {
         goalKey = nodeKey;
@@ -975,7 +977,9 @@ function findWalkablePath(destination) {
     }
   }
 
-  if (!goalKey) return null;
+  const reached = Boolean(goalKey);
+  if (!goalKey) goalKey = bestKey;
+  if (goalKey === "0,0") return null;
   const path = [];
   let key = goalKey;
   while (key !== "0,0") {
@@ -985,7 +989,7 @@ function findWalkablePath(destination) {
   }
   path.reverse();
   const last = path[path.length - 1] || start;
-  if (Math.hypot(last.x - target.x, last.z - target.z) > 0.001) path.push(target);
+  if (reached && Math.hypot(last.x - target.x, last.z - target.z) > 0.001) path.push(target);
   return path;
 }
 
