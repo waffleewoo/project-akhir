@@ -38,7 +38,8 @@
         var mobile =
           /Android|iPhone|iPad|iPod|Mobile|Windows Phone/i.test(ua) ||
           (navigator.maxTouchPoints > 1 && /Macintosh/i.test(ua)) ||
-          (window.matchMedia("(pointer: coarse)").matches && innerWidth < 1024);
+          (window.matchMedia("(pointer: coarse)").matches &&
+            window.matchMedia("(hover: none)").matches);
         window.__isMobileBlocked = mobile;
         if (!mobile) return;
 
